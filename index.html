@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Initialization Matters Before the Learning Process Begins</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<header><h1>Why Initialization Matters Before the Learning Process Begins</h1></header>
+<main>
+<article>
+<section>
+<h2>What Happens to the First Gradient?</h2>
+<p>Let's start with a gradient of magnitude 1. After backpropagating through fifty layers, how much of that signal reaches the earliest weights?</p>
+<p>The chain rule carries the gradient through a product of layer derivatives. Repeated shrinking leaves early weights with tiny updates. Repeated amplification can make an update overshoot and raise the loss. These are <strong>vanishing</strong> and <strong>exploding gradients</strong>.</p>
+<figure>
+<figcaption>One starting gradient, three outcomes</figcaption>
+<div class="controls"><label for="depth">Layers crossed <input id="depth" type="range" min="1" max="100" value="50"> <output id="depth-value" for="depth">50</output></label></div>
+<canvas id="chain" role="img" aria-label="Gradient magnitude by depth for scaling factors 1.1, 1, and 0.9"></canvas>
+<output id="chain-readout" class="readout" for="depth"></output>
+<p>The values 1.1×, 1× and 0.9× are per-layer gradient scaling factors. Starting at 1, how many layers does 0.9× take to leave less than 1%? Dashed lines mark 0.01× and 100×.</p>
+</figure>
+<p>In a real network, the weights and activations determine how each layer changes the gradient. Random weights give hidden units different starting points, and their scale helps determine how large the first updates will be.</p>
+<p class="question"><strong>If training changes the weights from the very first step, how can their initial scale shape the rest of learning?</strong></p>
+</section>
+
+<section>
+<h2>Introduction to He Initialization</h2>
+<p>The first gradient depends on the activations produced in the forward pass. To see where their scale comes from, take a fully connected ReLU network with zero initial biases. Each unit receives <em>n</em> inputs and draws independent weights from a normal distribution with mean zero and variance σ². It computes the pre-activation <em>z</em> = Σ<sub>j</sub> w<sub>j</sub>a<sub>j</sub> and outputs max(0, <em>z</em>). We want <strong>the variance of <em>z</em> to remain steady</strong> from one layer to the next at initialization.</p>
+<p>The centered weights give <em>z</em> mean zero. When we square the sum, each cross term contains two independent, centered weights, so it averages to zero. If the inputs are independent of those weights and share a mean square E[<em>a</em>²], the remaining terms give Var(<em>z</em>) = <em>n</em>σ² E[<em>a</em>²].</p>
+<p>For a symmetric pre-activation, positive and negative values contribute equally to E[<em>z</em>²]. ReLU keeps only the positive side, so the next layer receives a second moment of Var(<em>z</em>)/2. This second moment is the mean square, which differs from the variance because ReLU outputs generally have a nonzero mean. Substituting gives:</p>
+<div class="equation">Var(<em>z</em><sub>next</sub>) = (<em>n</em>σ²/2) Var(<em>z</em><sub>prev</sub>)</div>
+<p>Setting the multiplier to 1 gives <strong>σ² = 2/<em>n</em></strong>. With 100 inputs, use variance 0.02, or standard deviation about 0.14. The factor of two offsets the halving by ReLU. If instead each layer used variance 1/<em>n</em>, its pre-activation variance would halve at every hidden-to-hidden transition. This calculation averages over random draws, so one finite network can show layer-to-layer variation. <a href="#ref-he" aria-label="Reference 1">[1]</a></p>
+</section>
+
+<section>
+<h2>Impact on the Training Process</h2>
+<p>He Initialization stabilizes pre-activation variance on the way forward. On the way back, each hidden unit sums gradient contributions from the layer above and applies its ReLU gate. With equally wide layers and approximately independent weights and incoming gradients, the sum multiplies the variance by <em>n</em>σ². About half the ReLU gates are active. Treating the gates as independent of the sum gives a backward variance multiplier of <em>n</em>σ²/2. With He’s variance, that multiplier is approximately 1. Each weight update depends on the backpropagated signal, the input activation, and the learning rate.</p>
+<figure>
+<figcaption>Compare starting variances</figcaption>
+<div class="controls"><button type="button" id="step-once">Step once</button><label for="step">Completed updates <input id="step" type="range" min="0" max="30" value="0"> <output id="step-value" for="step">0</output></label></div>
+<div class="plot-key" aria-label="Initialization legend">
+  <span class="low"><i></i>¼ × He</span><span class="he"><i></i>He</span><span class="high"><i></i>4 × He</span>
+</div>
+<div class="training-graphs">
+  <div class="training-metric">
+    <h3>Next first-layer update / He’s initial update</h3>
+    <canvas id="training-update" role="img" aria-label="RMS first-layer weight change relative to He’s initial update, versus completed updates"></canvas>
+    <output id="training-update-readout" class="plot-readout" for="step"></output>
+  </div>
+  <div class="training-metric">
+    <h3>Loss / starting loss</h3>
+    <label class="plot-readout"><input type="checkbox" id="loss-detail"> Zoom near 1×</label>
+    <canvas id="training-loss" role="img" aria-label="Loss divided by each run’s starting loss, versus completed updates"></canvas>
+    <output id="training-loss-readout" class="plot-readout" for="step"></output>
+  </div>
+  <div class="training-metric layer-profile">
+    <h3>RMS gradient by hidden layer</h3>
+    <canvas id="training-profile" role="img" aria-label="Absolute RMS weight gradient for hidden layers 1 through 6, at the selected update"></canvas>
+    <output id="training-profile-readout" class="plot-readout" for="step"></output>
+  </div>
+</div>
+<p id="training-status" aria-live="polite"></p>
+<p>All vertical axes are logarithmic; triangles mark off-scale values. Three runs share the seed, data and output initialization. Six width-12 ReLU layers and a linear output fit 32 synthetic examples with half mean squared error and full-batch gradient descent (rate 0.02). The profile measures RMS of each layer’s loss derivatives with respect to its weights.</p>
+</figure>
+<p>At step zero, compare the first-layer updates. The ¼ × He update is about one-thirtieth of He’s, and the 4 × He update is about 490 times as large. Step once and watch the loss. It jumps from 9.4 to 1,253 at 4 × He. Loss falls slightly in the two smaller-scale runs. By step 30, the He run has lowered its loss from 0.183 to 0.146.</p>
+</section>
+
+<section>
+<h2>Exploring Xavier Initialization</h2>
+<p>The training demo used a starting scale tailored to ReLU. Near zero, tanh acts almost like the identity, so its derivative is close to 1 and the backward signal passes through the activation almost unchanged. The forward pass multiplies by the weight matrix, summing <em>n</em><sub>in</sub> terms per output. The backward pass multiplies by its transpose, summing <em>n</em><sub>out</sub> terms per input gradient. With centered, independent weights, and treating incoming signals as roughly centered and independent of those weights, <strong>each term contributes about σ² times</strong> the incoming variance.</p>
+<div class="equation">Forward variance multiplier ≈ <em>n</em><sub>in</sub>σ²<br>Backward variance multiplier ≈ <em>n</em><sub>out</sub>σ²</div>
+<p>Setting each multiplier to 1 would require σ² = 1/<em>n</em><sub>in</sub> for forward stability and 1/<em>n</em><sub>out</sub> for backward stability. With unequal widths, Xavier sets their average to 1, yielding <strong>σ² = 2/(<em>n</em><sub>in</sub> + <em>n</em><sub>out</sub>)</strong>. Equal widths give both passes a multiplier of 1 with variance 1/<em>n</em>. He uses twice that variance because ReLU discards half the squared signal. <a href="#ref-xavier" aria-label="Reference 2">[2]</a></p>
+<p>At the demo’s default widths, Xavier gives σ² = 2/(128 + 32) = 0.0125. Multiply by 128 for the table’s 1.6× forward and by 32 for its 0.4× backward. Compare Xavier’s largest multiplicative departure with rules that hold one pass at 1×.</p>
+<figure>
+<figcaption>Compare variance changes in one layer</figcaption>
+<div class="xavier-demo">
+<div class="xavier-sidebar" role="group" aria-label="Layer widths">
+  <fieldset class="xavier-width">
+    <legend>Input width</legend>
+    <div class="segments">
+      <label><input type="radio" name="xavier-input-width" value="32"><span>32</span></label>
+      <label><input type="radio" name="xavier-input-width" value="64"><span>64</span></label>
+      <label><input type="radio" name="xavier-input-width" value="128" checked><span>128</span></label>
+    </div>
+  </fieldset>
+  <fieldset class="xavier-width">
+    <legend>Output width</legend>
+    <div class="segments">
+      <label><input type="radio" name="xavier-output-width" value="32" checked><span>32</span></label>
+      <label><input type="radio" name="xavier-output-width" value="64"><span>64</span></label>
+      <label><input type="radio" name="xavier-output-width" value="128"><span>128</span></label>
+    </div>
+  </fieldset>
+</div>
+<div class="xavier-results">
+<p class="xavier-note" id="xavier-scale">All scales are logarithmic. The worst fold change is the largest of each multiplier and its reciprocal.</p>
+<table class="xavier-table" id="xavier-rules" aria-label="Variance multipliers for one layer" aria-describedby="xavier-scale">
+  <thead>
+    <tr><th scope="col">Rule</th><th scope="col">Forward<div class="xavier-axis" aria-hidden="true"><span>¼×</span><span>1×</span><span>4×</span></div></th><th scope="col">Backward<div class="xavier-axis" aria-hidden="true"><span>¼×</span><span>1×</span><span>4×</span></div></th><th scope="col">Worst fold<div class="xavier-axis" aria-hidden="true"><span>1×</span><span>2×</span><span>4×</span></div></th></tr>
+  </thead>
+  <tbody>
+    <tr data-rule="forward">
+      <th scope="row">Forward only</th>
+      <td data-pass="forward"><span class="xavier-value"></span><span class="xavier-track" aria-hidden="true"><span class="xavier-distance"></span><span class="xavier-marker"></span></span></td>
+      <td data-pass="backward"><span class="xavier-value"></span><span class="xavier-track" aria-hidden="true"><span class="xavier-distance"></span><span class="xavier-marker"></span></span></td>
+      <td class="xavier-gap"><span class="xavier-value"></span><span class="xavier-track" aria-hidden="true"><span class="xavier-distance"></span><span class="xavier-marker"></span></span></td>
+    </tr>
+    <tr data-rule="xavier">
+      <th scope="row">Xavier</th>
+      <td data-pass="forward"><span class="xavier-value"></span><span class="xavier-track" aria-hidden="true"><span class="xavier-distance"></span><span class="xavier-marker"></span></span></td>
+      <td data-pass="backward"><span class="xavier-value"></span><span class="xavier-track" aria-hidden="true"><span class="xavier-distance"></span><span class="xavier-marker"></span></span></td>
+      <td class="xavier-gap"><span class="xavier-value"></span><span class="xavier-track" aria-hidden="true"><span class="xavier-distance"></span><span class="xavier-marker"></span></span></td>
+    </tr>
+    <tr data-rule="backward">
+      <th scope="row">Backward only</th>
+      <td data-pass="forward"><span class="xavier-value"></span><span class="xavier-track" aria-hidden="true"><span class="xavier-distance"></span><span class="xavier-marker"></span></span></td>
+      <td data-pass="backward"><span class="xavier-value"></span><span class="xavier-track" aria-hidden="true"><span class="xavier-distance"></span><span class="xavier-marker"></span></span></td>
+      <td class="xavier-gap"><span class="xavier-value"></span><span class="xavier-track" aria-hidden="true"><span class="xavier-distance"></span><span class="xavier-marker"></span></span></td>
+    </tr>
+  </tbody>
+</table>
+<p class="xavier-note">Set equal widths to see all three rules agree. With Xavier, reversing widths swaps the multipliers, so both passes have the same two-layer product.</p>
+<output id="xavier-pair" aria-live="polite"></output>
+</div>
+</div>
+</figure>
+</section>
+
+<section>
+<h2>Does Good Initialization Guarantee Successful Training?</h2>
+<p>The Xavier demo shows how backward variance can shrink across pairs of layers. Even when average variance holds steady, a layer can amplify one gradient direction and suppress another. Training can also change which units pass gradients. An update can push tanh units into saturation, where their derivatives approach zero, or leave ReLUs inactive on every training example, cutting off their gradients.</p>
+<p>Gradient descent steps downhill locally. With a large learning rate, that step can cross the bottom of a valley and land at higher loss. On the simple loss <em>L</em>(<em>w</em>) = <em>w</em>²/2, the gradient is 1 at <em>w</em> = 1. With learning rate 3, the update subtracts 3 and lands at −2, quadrupling the loss.</p>
+</section>
+
+<section>
+<h2>The Impact of Initialization on the Learning Process</h2>
+<p>The initial weight scale shapes the first gradient and therefore the first update. That update can change the predictions and which ReLUs are active. The next gradient reflects those changes, so the effect of the starting scale can carry forward from one update to the next.</p>
+</section>
+</article>
+<aside class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ul>
+<li id="ref-he"><a href="https://openaccess.thecvf.com/content_iccv_2015/papers/He_Delving_Deep_into_ICCV_2015_paper.pdf">He et al., Delving Deep into Rectifiers (2015)</a></li>
+<li id="ref-xavier"><a href="https://proceedings.mlr.press/v9/glorot10a.html">Glorot and Bengio, Understanding the Difficulty of Training Deep Feedforward Neural Networks (2010)</a></li>
+</ul>
+</aside>
+</main>
+<script src="assets/app.js"></script>
+</body>
+</html>

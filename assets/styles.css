@@ -1,0 +1,78 @@
+  :root { color-scheme: light; --paper: #faf9f5; --ink: #172722; --muted: #465d53; --line: #c9d5ca; --green: #00664d; --orange: #a54313; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1.1rem/1.65 "Pretendard", sans-serif; }
+  header, main { max-width: 49rem; margin: auto; padding-inline: clamp(1rem, 5vw, 2rem); }
+  header { padding-block: clamp(2rem, 9vw, 5rem) 1.5rem; }
+  h1, h2 { line-height: 1.13; text-wrap: balance; }
+  h1 { margin: 0; font-size: clamp(2.25rem, 7.5vw, 4.15rem); letter-spacing: -.045em; }
+  h2 { margin-block: 0 1rem; font-size: clamp(1.55rem, 4.3vw, 2.15rem); letter-spacing: -.025em; }
+  section { padding-block: 1.65rem; border-top: 1px solid var(--line); }
+  p { margin: .7em 0 1em; }
+  a { color: var(--green); text-underline-offset: .16em; }
+  .equation { padding: .55rem .8rem; border-left: 3px solid var(--green); background: #edf2e9; font: 1rem/1.65 system-ui, sans-serif; overflow-wrap: anywhere; }
+  figure { margin: 1.2rem 0; padding: clamp(.7rem, 3vw, 1.25rem); border: 1px solid var(--line); border-radius: .65rem; background: #f0f4ee; font: .9rem/1.55 system-ui, sans-serif; }
+  figcaption { font-size: 1.04rem; font-weight: 700; margin-bottom: .65rem; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.15rem; }
+  input { vertical-align: middle; accent-color: var(--green); }
+  input[type="range"] { width: min(9rem, 35vw); }
+  canvas { display: block; width: 100%; height: 205px; margin-block: .5rem; }
+  .readout { display: block; color: var(--muted); min-height: 1.6em; }
+  .key { margin: .35rem 0; }
+  .early { color: var(--green); font-weight: 650; }
+  .late { color: var(--orange); font-weight: 650; }
+  .references { padding-block: 1.2rem 2rem; border-top: 1px solid var(--line); font-size: .95rem; }
+  .references h2 { font-size: 1.3rem; }
+  .question { font-size: 1.2em; }
+  .key span + span { margin-inline-start: .7rem; }
+  button { border: 1px solid var(--green); border-radius: .3rem; padding: .35rem .75rem; background: var(--green); color: white; font: inherit; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  .training-graphs { display: grid; gap: .8rem; margin-block: .85rem; }
+  .training-metric { min-width: 0; padding: .75rem; background: white; border: 1px solid var(--line); border-radius: .35rem; }
+  .training-metric h3 { margin: 0; font-size: .95rem; }
+  .training-metric canvas { height: 220px; }
+  .layer-profile canvas { height: 245px; }
+  .plot-key { display: flex; flex-wrap: wrap; gap: .4rem .85rem; font-size: .8rem; margin: .6rem 0; }
+  .plot-key span { display: inline-flex; align-items: center; gap: .25rem; }
+  .plot-key i { width: 1.15rem; border-top: 2px solid currentColor; }
+  .plot-key .low { color: #235982; }
+  .plot-key .low i { border-top-style: dashed; }
+  .plot-key .he { color: var(--green); }
+  .plot-key .high { color: var(--orange); }
+  .plot-key .high i { border-top-style: dotted; }
+  .plot-readout { display: block; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  #training-status { margin-block: .3rem; color: var(--muted); font-size: .85rem; }
+  .xavier-demo { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .8rem; align-items: start; }
+  .xavier-sidebar { display: grid; gap: .85rem; padding: .7rem; background: white; border: 1px solid var(--line); border-radius: .35rem; }
+  .xavier-width { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .xavier-width legend { padding: 0 0 .35rem; font-size: .81rem; font-weight: 650; }
+  .segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #72867c; border-radius: .3rem; overflow: hidden; }
+  .segments label { position: relative; text-align: center; font-size: .76rem; cursor: pointer; }
+  .segments label + label { border-left: 1px solid #72867c; }
+  .segments input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .segments span { display: block; padding: .35rem .1rem; }
+  .segments input:checked + span { background: var(--green); color: white; font-weight: 700; }
+  .segments input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .xavier-results > .xavier-note:first-child { margin-top: 0; }
+  .xavier-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .82rem; font-variant-numeric: tabular-nums; }
+  .xavier-table th, .xavier-table td { padding: .5rem clamp(.24rem, 1.6vw, .75rem); text-align: left; }
+  .xavier-table thead th { vertical-align: bottom; }
+  .xavier-table tbody tr { --rule-color: var(--muted); background: white; border-block: 1px solid var(--line); }
+  .xavier-table tr[data-rule="xavier"] { --rule-color: var(--green); background: #dceee4; }
+  .xavier-table tr[data-rule="xavier"] .xavier-gap { font-weight: 750; }
+  .xavier-table th:last-child, .xavier-table td:last-child { text-align: right; }
+  .xavier-track { display: block; position: relative; height: .35rem; margin: .35rem .2rem; background: #e3eae2; border-radius: .2rem; }
+  .xavier-track::before { content: ""; position: absolute; left: 50%; inset-block: -.16rem; z-index: 1; width: 1px; background: var(--ink); }
+  .xavier-distance { position: absolute; inset-block: 0; left: var(--start); width: var(--distance); background: var(--rule-color); }
+  .xavier-marker { position: absolute; top: 50%; left: var(--position); z-index: 2; width: .58rem; height: .58rem; background: var(--rule-color); border: 1px solid white; border-radius: 50%; transform: translate(-50%, -50%); }
+  .xavier-axis { display: flex; justify-content: space-between; gap: .1rem; font-size: .65rem; color: var(--muted); font-weight: 400; }
+  .xavier-gap .xavier-track::before { left: 0; }
+  .xavier-note { margin: .7rem 0; color: var(--muted); font-size: .81rem; }
+  #xavier-pair { display: block; margin-top: .65rem; }
+  #chain-readout { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 42rem) {
+    .xavier-demo { grid-template-columns: minmax(0, 1fr); }
+    .xavier-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 28rem) {
+    .xavier-table { font-size: .76rem; }
+  }
